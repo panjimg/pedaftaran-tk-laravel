@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    body {
+        @apply bg-cream text-slate-800 antialiased;
+        font-family: "Nunito", sans-serif;
+    }
+}
+
+@layer components {
+    .form-field {
+        @apply mt-1 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100;
+    }
+
+    .form-label {
+        @apply block text-sm font-bold text-slate-700;
+    }
+
+    .soft-card {
+        @apply rounded-3xl border border-white bg-white/90 shadow-card;
+    }
+
+    .button-primary {
+        @apply inline-flex items-center justify-center gap-2 rounded-full bg-sky-500 px-6 py-3 font-extrabold text-white shadow-lg shadow-sky-500/20 transition duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-sky-600 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-sky-200;
+    }
+
+    .button-secondary {
+        @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-slate-200 bg-white px-6 py-3 font-extrabold text-slate-700 transition duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:text-sky-700 focus:outline-none focus:ring-4 focus:ring-sky-100;
+    }
+
+    .nav-link {
+        @apply text-sm font-extrabold text-slate-600 transition hover:text-sky-600;
+    }
+
+    .mobile-nav-link {
+        @apply block rounded-xl px-4 py-3 text-sm font-extrabold text-slate-700 hover:bg-sky-50 hover:text-sky-700;
+    }
+
+    .section-eyebrow {
+        @apply text-xs font-black uppercase tracking-[.18em] text-sky-600;
+    }
+
+    .section-title {
+        @apply text-3xl font-black leading-tight text-slate-900 sm:text-4xl;
+    }
+
+    .icon-tile {
+        @apply inline-grid h-14 w-14 place-items-center rounded-2xl text-3xl;
+    }
+
+    .gallery-photo {
+        @apply w-full rounded-3xl object-cover shadow-sm transition duration-300 hover:scale-[1.02] hover:shadow-lg;
+    }
+
+    .gallery-card {
+        @apply overflow-hidden rounded-3xl bg-cream shadow-sm;
+    }
+
+    .gallery-card img {
+        @apply h-48 w-full object-cover transition duration-300 hover:scale-105 sm:h-64;
+    }
+
+    .gallery-card figcaption {
+        @apply px-4 py-3 text-sm font-extrabold text-slate-700;
+    }
+
+    .fee-row {
+        @apply flex items-center justify-between gap-3 py-3 text-sm text-slate-600;
+    }
+
+    .fee-row strong {
+        @apply shrink-0 text-right font-extrabold text-slate-800;
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}
