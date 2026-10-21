@@ -12,6 +12,7 @@ use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -44,6 +45,124 @@ class PpdbWorkflowTest extends TestCase
             ->get(route('parent.registration.wizard', ['step' => 1]))
             ->assertOk()
             ->assertSee('Tentang anak');
+    }
+
+    public function test_confirmed_form_payment_return_redirects_to_first_wizard_step(): void
+    {
+        $parent = $this->createUser();
+        $batch = $this->createBatch();
+        Registration::create([
+            'registration_number' => 'TK-2026-PAYMENT01',
+            'user_id' => $parent->id,
+            'batch_id' => $batch->id,
+            'target_class' => 'TK-A',
+            'status' => 'PAID_FORM',
+        ]);
+
+        $this->actingAs($parent)
+            ->get(route('parent.payment.finish'))
+            ->assertRedirect(route('parent.registration.wizard', ['step' => 1]));
+    }
+
+    public function test_payment_return_waits_for_gateway_confirmation(): void
+    {
+        config(['services.midtrans.server_key' => null]);
+        $parent = $this->createUser();
+        $batch = $this->createBatch();
+        $registration = Registration::create([
+            'registration_number' => 'TK-2026-PAYMENT02',
+            'user_id' => $parent->id,
+            'batch_id' => $batch->id,
+            'target_class' => 'TK-A',
+            'status' => 'PENDING_PAYMENT',
+        ]);
+        Payment::create([
+            'registration_id' => $registration->id,
+            'transaction_type' => 'FORM_FEE',
+            'order_id' => 'PPDB-ORDER-RETURN',
+            'amount' => 100000,
+            'payment_status' => 'PENDING',
+        ]);
+
+        $this->actingAs($parent)
+            ->get(route('parent.payment.finish', ['wait' => 1]))
+            ->assertOk()
+            ->assertSee('Status transaksi:')
+            ->assertSee('Halaman ini akan diperiksa kembali secara otomatis.');
+
+        $this->get(route('parent.dashboard'))
+            ->assertOk()
+            ->assertSee(route('parent.payment.finish', ['wait' => 1]));
+    }
+
+    public function test_payment_return_inquires_midtrans_and_activates_paid_form(): void
+    {
+        config(['services.midtrans.server_key' => 'test-server-key']);
+        Http::fake([
+            'api.sandbox.midtrans.com/v2/PPDB-ORDER-INQUIRY/status' => Http::response([
+                'order_id' => 'PPDB-ORDER-INQUIRY',
+                'gross_amount' => '100000.00',
+                'transaction_status' => 'settlement',
+                'payment_type' => 'bank_transfer',
+            ]),
+        ]);
+
+        $parent = $this->createUser();
+        $batch = $this->createBatch();
+        $registration = Registration::create([
+            'registration_number' => 'TK-2026-PAYMENT04',
+            'user_id' => $parent->id,
+            'batch_id' => $batch->id,
+            'target_class' => 'TK-A',
+            'status' => 'PENDING_PAYMENT',
+        ]);
+        $payment = Payment::create([
+            'registration_id' => $registration->id,
+            'transaction_type' => 'FORM_FEE',
+            'order_id' => 'PPDB-ORDER-INQUIRY',
+            'amount' => 100000,
+            'payment_status' => 'PENDING',
+        ]);
+
+        $this->actingAs($parent)
+            ->get(route('parent.payment.finish', ['wait' => 1]))
+            ->assertRedirect(route('parent.registration.wizard', ['step' => 1]));
+
+        $this->assertDatabaseHas('payments', ['id' => $payment->id, 'payment_status' => 'PAID']);
+        $this->assertDatabaseHas('registrations', ['id' => $registration->id, 'status' => 'PAID_FORM']);
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/v2/PPDB-ORDER-INQUIRY/status'));
+    }
+
+    public function test_form_payment_sets_gateway_return_url_to_payment_finish_page(): void
+    {
+        config([
+            'services.midtrans.server_key' => 'test-server-key',
+            'services.midtrans.client_key' => 'test-client-key',
+            'services.midtrans.is_production' => false,
+        ]);
+        Http::fake([
+            'app.sandbox.midtrans.com/snap/v1/transactions' => Http::response(['token' => 'snap-test-token']),
+        ]);
+
+        $parent = $this->createUser();
+        $batch = $this->createBatch();
+        Registration::create([
+            'registration_number' => 'TK-2026-PAYMENT03',
+            'user_id' => $parent->id,
+            'batch_id' => $batch->id,
+            'target_class' => 'TK-A',
+            'status' => 'PENDING_PAYMENT',
+        ]);
+
+        $this->actingAs($parent)
+            ->post(route('parent.payment.form'))
+            ->assertRedirect(route('parent.dashboard'))
+            ->assertSessionHas('snap_token', 'snap-test-token');
+
+        Http::assertSent(fn ($request) => $request['callbacks']['finish'] === route(
+            'parent.payment.finish',
+            ['wait' => 1],
+        ));
     }
 
     public function test_valid_midtrans_settlement_activates_form_and_duplicate_is_safe(): void

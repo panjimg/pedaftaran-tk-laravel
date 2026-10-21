@@ -57,7 +57,13 @@
     </footer>
     @if(session('snap_token') && config('services.midtrans.client_key'))
         <script src="{{ config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
-        <script>window.addEventListener('load', () => window.snap.pay(@json(session('snap_token')), { onSuccess: () => window.location.reload(), onPending: () => window.location.reload(), onError: () => window.location.reload() }));</script>
+        <script>
+            window.addEventListener('load', () => window.snap.pay(@json(session('snap_token')), {
+                onSuccess: () => window.location.assign(@json(route('parent.payment.finish', ['wait' => 1]))),
+                onPending: () => window.location.assign(@json(route('parent.dashboard'))),
+                onError: () => window.location.assign(@json(route('parent.dashboard'))),
+            }));
+        </script>
     @endif
 </body>
 </html>

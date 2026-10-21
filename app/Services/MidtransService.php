@@ -40,6 +40,9 @@ class MidtransService
                     'email' => $registration->user->email,
                     'phone' => $registration->user->phone,
                 ],
+                'callbacks' => [
+                    'finish' => route('parent.payment.finish', ['wait' => 1]),
+                ],
             ]);
 
         if (! $response->successful() || ! $response->json('token')) {
@@ -51,6 +54,32 @@ class MidtransService
         }
 
         return $response->json('token');
+    }
+
+    public function getTransactionStatus(Payment $payment): array
+    {
+        $serverKey = config('services.midtrans.server_key');
+        if (! $serverKey) {
+            throw new RuntimeException('MIDTRANS_SERVER_KEY wajib dikonfigurasi.');
+        }
+
+        $baseUrl = config('services.midtrans.is_production')
+            ? 'https://api.midtrans.com'
+            : 'https://api.sandbox.midtrans.com';
+        $response = Http::withBasicAuth($serverKey, '')
+            ->acceptJson()
+            ->timeout(10)
+            ->get($baseUrl.'/v2/'.rawurlencode($payment->order_id).'/status');
+
+        if (! $response->successful() || ! is_array($response->json())) {
+            Log::error('Midtrans gagal memeriksa status transaksi.', [
+                'order_id' => $payment->order_id,
+                'status' => $response->status(),
+            ]);
+            throw new RuntimeException('Status transaksi tidak dapat diperiksa saat ini.');
+        }
+
+        return $response->json();
     }
 
     public function hasValidSignature(array $payload): bool

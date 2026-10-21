@@ -21,7 +21,7 @@
             <div class="absolute -bottom-4 -left-5 h-28 w-28 rounded-full bg-coral/30"></div>
             <div class="relative rounded-[2.5rem] bg-gradient-to-br from-sky-200 via-teal-100 to-yellow-100 p-5 shadow-card sm:p-8">
                 <div class="overflow-hidden rounded-[2rem] border-8 border-white bg-white shadow-xl">
-                    <img src="https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=1000&q=85" alt="Anak-anak bermain dan belajar bersama" class="h-[330px] w-full object-cover sm:h-[410px]" fetchpriority="high">
+                    <img src="{{ asset('img/foto1.jpeg') }}" alt="Anak-anak bermain dan belajar bersama" class="h-[330px] w-full object-cover sm:h-[410px]" fetchpriority="high">
                 </div>
                 <div class="absolute -left-4 top-12 rounded-2xl bg-white px-4 py-3 shadow-card sm:-left-8"><span class="text-2xl" aria-hidden="true">🧩</span><span class="ml-2 text-sm font-black">Belajar sambil bermain</span></div>
                 <div class="absolute -bottom-4 right-2 rounded-2xl bg-white px-4 py-3 shadow-card sm:right-4"><span class="text-2xl" aria-hidden="true">💛</span><span class="ml-2 text-sm font-black">Setiap anak istimewa</span></div>

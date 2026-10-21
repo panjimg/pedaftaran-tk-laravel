@@ -8,6 +8,7 @@ use App\Models\Registration;
 use App\Notifications\RegistrationNotice;
 use App\Services\MidtransService;
 use App\Services\WhatsappNotifService;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use RuntimeException;
 use Throwable;
 
 class PaymentController extends Controller
@@ -30,9 +32,68 @@ class PaymentController extends Controller
         return $this->createPayment($request, $midtrans, 'RE_REGISTRATION');
     }
 
-    public function finish(Request $request): View
+    public function finish(
+        Request $request,
+        MidtransService $midtrans,
+        WhatsappNotifService $whatsapp,
+    ): View|RedirectResponse
     {
-        return view('parent.payment-result', ['status' => $request->query('transaction_status', 'pending')]);
+        $registration = $request->user()->registrations()->latest()->firstOrFail();
+        $payment = $registration->payments()
+            ->where('transaction_type', $registration->status === 'ACCEPTED' ? 'RE_REGISTRATION' : 'FORM_FEE')
+            ->latest()
+            ->first();
+
+        if ($request->boolean('wait') && $payment && $payment->payment_status !== 'PAID') {
+            try {
+                $payload = $midtrans->getTransactionStatus($payment);
+            } catch (ConnectionException|RuntimeException $exception) {
+                Log::warning('Pengecekan status pembayaran dari halaman kembali gagal.', [
+                    'payment_id' => $payment->id,
+                    'exception' => $exception->getMessage(),
+                ]);
+                $payload = null;
+            }
+
+            if ($payload !== null) {
+                abort_unless(
+                    ($payload['order_id'] ?? null) === $payment->order_id,
+                    422,
+                    'Order ID mismatch.',
+                );
+                abort_unless(
+                    (int) round((float) ($payload['gross_amount'] ?? 0)) === $payment->amount,
+                    422,
+                    'Amount mismatch.',
+                );
+
+                $notify = $this->applyGatewayUpdate($payment, $payload);
+                if ($notify) {
+                    $this->sendPaymentNotification($payment, $notify, $whatsapp);
+                }
+                $registration->refresh();
+                $payment->refresh();
+            }
+        }
+
+        if (in_array($registration->status, ['PAID_FORM', 'REVISION_REQUIRED'], true)) {
+            return redirect()->route('parent.registration.wizard', ['step' => 1]);
+        }
+
+        if (in_array($registration->status, ['SUBMITTED', 'VERIFIED', 'ACCEPTED', 'REJECTED', 'OFFICIAL_STUDENT'], true)) {
+            return redirect()->route('parent.dashboard');
+        }
+
+        $status = $payment?->payment_status ?? $request->query('transaction_status', 'PENDING');
+        $attempt = min((int) $request->query('attempt', 0), 10);
+
+        return view('parent.payment-result', [
+            'status' => $status,
+            'waitForConfirmation' => $request->boolean('wait')
+                && $registration->status === 'PENDING_PAYMENT'
+                && $attempt < 10,
+            'attempt' => $attempt,
+        ]);
     }
 
     public function webhook(
@@ -46,43 +107,10 @@ class PaymentController extends Controller
         $payment = Payment::where('order_id', $payload['order_id'])->firstOrFail();
         abort_unless((int) round((float) $payload['gross_amount']) === $payment->amount, 422, 'Amount mismatch.');
 
-        $notify = DB::transaction(function () use ($payment, $payload) {
-            $registration = Registration::whereKey($payment->registration_id)->lockForUpdate()->firstOrFail();
-            $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
-            $status = $this->mapGatewayStatus($payload);
-            $wasPaid = $payment->payment_status === 'PAID';
-
-            // Callback retry/pending events must never downgrade a confirmed payment.
-            if (! $wasPaid || $status === 'PAID') {
-                $payment->update([
-                    'payment_status' => $status,
-                    'payment_method' => $payload['payment_type'] ?? $payment->payment_method,
-                    'paid_at' => $status === 'PAID' ? ($payment->paid_at ?? now()) : $payment->paid_at,
-                    'gateway_payload' => $payload,
-                ]);
-            }
-
-            if ($status !== 'PAID' || $wasPaid) {
-                return null;
-            }
-
-            if ($payment->transaction_type === 'FORM_FEE' && $registration->status === 'PENDING_PAYMENT') {
-                $registration->update(['status' => 'PAID_FORM']);
-            } elseif ($payment->transaction_type === 'RE_REGISTRATION' && $registration->status === 'ACCEPTED') {
-                $registration->update([
-                    'status' => 'OFFICIAL_STUDENT',
-                    'nis' => 'TK'.now()->year.str_pad((string) $registration->id, 6, '0', STR_PAD_LEFT),
-                ]);
-            }
-
-            return $registration->load('user');
-        });
+        $notify = $this->applyGatewayUpdate($payment, $payload);
 
         if ($notify) {
-            $message = $payment->transaction_type === 'FORM_FEE'
-                ? 'Pembayaran formulir '.$notify->registration_number.' berhasil. Formulir PPDB kini dapat dilengkapi.'
-                : 'Pembayaran daftar ulang berhasil. Selamat bergabung di sekolah kami!';
-            $this->sendNotifications($notify->user, $message, $whatsapp, 'Bukti pembayaran PPDB');
+            $this->sendPaymentNotification($payment, $notify, $whatsapp);
         }
 
         return response()->json(['received' => true]);
@@ -169,6 +197,51 @@ class PaymentController extends Controller
         }
 
         return 'PENDING';
+    }
+
+    private function applyGatewayUpdate(Payment $payment, array $payload): ?Registration
+    {
+        return DB::transaction(function () use ($payment, $payload) {
+            $registration = Registration::whereKey($payment->registration_id)->lockForUpdate()->firstOrFail();
+            $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            $status = $this->mapGatewayStatus($payload);
+            $wasPaid = $payment->payment_status === 'PAID';
+
+            if (! $wasPaid || $status === 'PAID') {
+                $payment->update([
+                    'payment_status' => $status,
+                    'payment_method' => $payload['payment_type'] ?? $payment->payment_method,
+                    'paid_at' => $status === 'PAID' ? ($payment->paid_at ?? now()) : $payment->paid_at,
+                    'gateway_payload' => $payload,
+                ]);
+            }
+
+            if ($status !== 'PAID' || $wasPaid) {
+                return null;
+            }
+
+            if ($payment->transaction_type === 'FORM_FEE' && $registration->status === 'PENDING_PAYMENT') {
+                $registration->update(['status' => 'PAID_FORM']);
+            } elseif ($payment->transaction_type === 'RE_REGISTRATION' && $registration->status === 'ACCEPTED') {
+                $registration->update([
+                    'status' => 'OFFICIAL_STUDENT',
+                    'nis' => 'TK'.now()->year.str_pad((string) $registration->id, 6, '0', STR_PAD_LEFT),
+                ]);
+            }
+
+            return $registration->load('user');
+        });
+    }
+
+    private function sendPaymentNotification(
+        Payment $payment,
+        Registration $registration,
+        WhatsappNotifService $whatsapp,
+    ): void {
+        $message = $payment->transaction_type === 'FORM_FEE'
+            ? 'Pembayaran formulir '.$registration->registration_number.' berhasil. Formulir PPDB kini dapat dilengkapi.'
+            : 'Pembayaran daftar ulang berhasil. Selamat bergabung di sekolah kami!';
+        $this->sendNotifications($registration->user, $message, $whatsapp, 'Bukti pembayaran PPDB');
     }
 
     private function sendNotifications(

@@ -96,7 +96,7 @@ Webhook memverifikasi `signature_key`, nomor pesanan, dan nilai pembayaran sebel
 
 1. Orang tua membuat akun. Sistem memilih gelombang aktif dan menerbitkan nomor `TK-TAHUN-...`; tautan verifikasi dikirim melalui email.
 2. Setelah verifikasi email, orang tua membayar formulir melalui Snap.
-3. Callback pembayaran mengubah status menjadi `PAID_FORM`. Wizard mengumpulkan data anak, data wali, dan tiga berkas.
+3. Callback pembayaran mengubah status menjadi `PAID_FORM` dan mengarahkan orang tua langsung ke langkah pertama wizard. Wizard mengumpulkan data anak, data wali, dan tiga berkas.
 4. Submit formulir mengubah status menjadi `SUBMITTED`. Panitia dapat memverifikasi, meminta perbaikan, menerima, atau menolak.
 5. Penerimaan memeriksa usia pada awal tahun ajaran (1 Juli) dan kuota kelompok di dalam transaksi database; orang tua memilih ukuran seragam sebelum membayar daftar ulang. Tagihan daftar ulang merinci uang pangkal, seragam, buku/perlengkapan, dan SPP bulan pertama.
 6. Pembayaran daftar ulang yang terkonfirmasi mengubah status menjadi `OFFICIAL_STUDENT` dan membuat NIS.

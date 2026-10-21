@@ -25,6 +25,9 @@
                 <p class="mt-1 text-sm leading-6 text-slate-600">Setelah pembayaran terkonfirmasi, formulir data anak akan terbuka.</p>
                 <p class="mt-4 text-2xl font-black text-sky-700">Rp{{ number_format($registration->batch->form_fee, 0, ',', '.') }}</p>
                 <form method="POST" action="{{ route('parent.payment.form') }}" class="mt-4">@csrf<x-ui.button>Bayar formulir <span>→</span></x-ui.button></form>
+                @if($registration->payments->contains(fn ($payment) => $payment->transaction_type === 'FORM_FEE' && $payment->payment_status === 'PENDING'))
+                    <a href="{{ route('parent.payment.finish', ['wait' => 1]) }}" class="mt-3 inline-flex text-sm font-extrabold text-sky-700 underline">Sudah membayar? Periksa status pembayaran</a>
+                @endif
             @elseif(in_array($registration->status, ['PAID_FORM', 'REVISION_REQUIRED']))
                 <h2 class="text-lg font-black">{{ $registration->status === 'REVISION_REQUIRED' ? 'Ada data yang perlu diperbaiki' : 'Formulir anak siap dilengkapi!' }}</h2>
                 <p class="mt-1 text-sm leading-6 text-slate-600">{{ $registration->admin_notes ?: 'Isi data secara bertahap. Dokumen dapat berupa foto yang jelas atau PDF.' }}</p>
