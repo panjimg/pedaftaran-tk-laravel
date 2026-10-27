@@ -4,11 +4,10 @@ use App\Http\Controllers\Admin\BatchController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\VerificationController;
 use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\PublicPageController;
+use App\Http\Controllers\Parent\AccountController;
 use App\Http\Controllers\Parent\PaymentController;
 use App\Http\Controllers\Parent\RegistrationController;
-use Illuminate\Foundation\Auth\EmailVerificationRequest;
-use Illuminate\Http\Request;
+use App\Http\Controllers\PublicPageController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicPageController::class, 'home'])->name('home');
@@ -27,17 +26,16 @@ Route::post('/keluar', [RegisterController::class, 'logout'])->middleware('auth'
 
 Route::middleware('auth')->group(function () {
     Route::get('/email/verifikasi', fn () => view('auth.verify-email'))->name('verification.notice');
-    Route::get('/email/verifikasi/{id}/{hash}', function (EmailVerificationRequest $request) {
-        $request->fulfill();
-
-        return redirect()->route($request->user()->isAdmin() ? 'admin.dashboard' : 'parent.dashboard');
-    })->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
-    Route::post('/email/verifikasi/notifikasi', function (Request $request) {
-        $request->user()->sendEmailVerificationNotification();
-
-        return back()->with('success', 'Tautan verifikasi baru telah dikirim ke email Anda.');
-    })->middleware('throttle:6,1')->name('verification.send');
+    Route::post('/email/verifikasi', [RegisterController::class, 'verifyEmail'])
+        ->middleware('throttle:6,1')
+        ->name('verification.verify');
+    Route::post('/email/verifikasi/notifikasi', [RegisterController::class, 'resendVerificationCode'])
+        ->middleware('throttle:3,1')
+        ->name('verification.send');
 });
+Route::delete('/orang-tua/akun', [AccountController::class, 'destroy'])
+    ->middleware(['auth', 'role:parent'])
+    ->name('parent.account.destroy');
 
 Route::middleware(['auth', 'verified', 'role:parent'])->prefix('orang-tua')->name('parent.')->group(function () {
     Route::get('/dashboard', [RegistrationController::class, 'dashboard'])->name('dashboard');

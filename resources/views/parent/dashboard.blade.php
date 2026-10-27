@@ -92,4 +92,21 @@
         </div>
     </aside>
 </div>
+<section class="mt-8 rounded-3xl border border-rose-200 bg-white p-6 sm:p-8">
+    <h2 class="text-lg font-black text-rose-800">Hapus akun</h2>
+    <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Tindakan ini permanen. Akun, data pendaftaran anak, dokumen, dan riwayat pembayaran akan dihapus dan tidak dapat dipulihkan.</p>
+    <form method="POST" action="{{ route('parent.account.destroy') }}" class="mt-5 max-w-xl space-y-4">
+        @csrf
+        @method('DELETE')
+        <div>
+            <label class="form-label" for="delete-account-password">Kata sandi saat ini</label>
+            <input class="form-field w-full" id="delete-account-password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <label class="flex items-start gap-3 text-sm font-semibold text-slate-700">
+            <input class="mt-1 rounded border-slate-300 text-rose-600 focus:ring-rose-500" type="checkbox" name="confirm_delete" value="1" required>
+            <span>Saya memahami bahwa seluruh akun dan data pendaftaran saya akan dihapus secara permanen.</span>
+        </label>
+        <button class="rounded-full bg-rose-600 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-rose-700" type="submit" onclick="return confirm('Hapus akun dan seluruh data pendaftaran secara permanen?')">Hapus akun saya</button>
+    </form>
+</section>
 @endsection

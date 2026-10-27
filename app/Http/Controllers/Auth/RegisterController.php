@@ -60,9 +60,36 @@ class RegisterController extends Controller
         });
 
         Auth::login($user);
-        $user->sendEmailVerificationNotification();
+        $user->sendEmailVerificationCode();
 
         return redirect()->route('verification.notice');
+    }
+
+    public function verifyEmail(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'code' => ['required', 'digits:6'],
+        ]);
+
+        if (! $request->user()->verifyEmailCode($data['code'])) {
+            return back()->withErrors([
+                'code' => 'Kode OTP tidak valid atau sudah kedaluwarsa. Minta kode baru lalu coba lagi.',
+            ]);
+        }
+
+        return redirect()->route($request->user()->isAdmin() ? 'admin.dashboard' : 'parent.dashboard')
+            ->with('success', 'Email berhasil diverifikasi. Akun Anda sudah aktif.');
+    }
+
+    public function resendVerificationCode(Request $request): RedirectResponse
+    {
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect()->route($request->user()->isAdmin() ? 'admin.dashboard' : 'parent.dashboard');
+        }
+
+        $request->user()->sendEmailVerificationCode();
+
+        return back()->with('success', 'Kode OTP baru telah dikirim ke email Anda.');
     }
 
     public function showLogin(): View

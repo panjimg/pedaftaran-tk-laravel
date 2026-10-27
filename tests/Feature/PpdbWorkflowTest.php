@@ -4,16 +4,19 @@ namespace Tests\Feature;
 
 use App\Models\AcademicYear;
 use App\Models\Document;
-use App\Models\Payment;
 use App\Models\ParentProfile;
+use App\Models\Payment;
 use App\Models\Registration;
 use App\Models\RegistrationBatch;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Notifications\EmailVerificationCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PpdbWorkflowTest extends TestCase
@@ -27,6 +30,154 @@ class PpdbWorkflowTest extends TestCase
         $this->actingAs($parent)
             ->get(route('admin.dashboard'))
             ->assertForbidden();
+    }
+
+    public function test_parent_can_delete_account_and_registration_data_after_confirming_password(): void
+    {
+        Storage::fake('local');
+        $parent = $this->createUser();
+        $batch = $this->createBatch();
+        $registration = Registration::create([
+            'registration_number' => 'TK-2026-DELETE01',
+            'user_id' => $parent->id,
+            'batch_id' => $batch->id,
+            'target_class' => 'TK-A',
+            'status' => 'PENDING_PAYMENT',
+        ]);
+        $payment = Payment::create([
+            'registration_id' => $registration->id,
+            'transaction_type' => 'FORM_FEE',
+            'order_id' => 'ORDER-DELETE-ACCOUNT',
+            'amount' => 100000,
+            'payment_status' => 'PENDING',
+        ]);
+        $documentPath = 'ppdb/'.$registration->registration_number.'/family-card.pdf';
+        Storage::disk('local')->put($documentPath, 'test document');
+        Document::create([
+            'registration_id' => $registration->id,
+            'file_type' => 'family_card',
+            'file_path' => $documentPath,
+        ]);
+
+        $this->actingAs($parent)
+            ->delete(route('parent.account.destroy'), [
+                'password' => 'password',
+                'confirm_delete' => '1',
+            ])
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('users', ['id' => $parent->id]);
+        $this->assertDatabaseMissing('registrations', ['id' => $registration->id]);
+        $this->assertDatabaseMissing('payments', ['id' => $payment->id]);
+        Storage::disk('local')->assertMissing($documentPath);
+        $this->assertGuest();
+    }
+
+    public function test_parent_cannot_delete_account_without_correct_password_and_confirmation(): void
+    {
+        $parent = $this->createUser();
+
+        $this->actingAs($parent)
+            ->delete(route('parent.account.destroy'), [
+                'password' => 'wrong-password',
+                'confirm_delete' => '1',
+            ])
+            ->assertSessionHasErrors('password');
+
+        $this->delete(route('parent.account.destroy'), [
+            'password' => 'password',
+        ])->assertSessionHasErrors('confirm_delete');
+
+        $this->assertDatabaseHas('users', ['id' => $parent->id]);
+    }
+
+    public function test_admin_cannot_delete_account_through_parent_account_route(): void
+    {
+        $admin = $this->createUser(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->delete(route('parent.account.destroy'), [
+                'password' => 'password',
+                'confirm_delete' => '1',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('users', ['id' => $admin->id]);
+    }
+
+    public function test_registration_sends_email_verification_notification(): void
+    {
+        Notification::fake();
+        $this->createBatch();
+
+        $this->post(route('register.store'), [
+            'name' => 'Orang Tua Baru',
+            'email' => 'new-parent@example.test',
+            'phone' => '081234567892',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertRedirect(route('verification.notice'));
+
+        $user = User::where('email', 'new-parent@example.test')->firstOrFail();
+
+        $this->assertNull($user->email_verified_at);
+        Notification::assertSentTo($user, EmailVerificationCode::class, function ($notification) {
+            return preg_match('/^\d{6}$/', $notification->code) === 1;
+        });
+        $this->assertDatabaseHas('registrations', ['user_id' => $user->id]);
+    }
+
+    public function test_email_verification_code_activates_account_and_cannot_be_reused(): void
+    {
+        Notification::fake();
+        $this->createBatch();
+
+        $this->post(route('register.store'), [
+            'name' => 'Orang Tua Baru',
+            'email' => 'otp-parent@example.test',
+            'phone' => '081234567893',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $user = User::where('email', 'otp-parent@example.test')->firstOrFail();
+        $notification = Notification::sent($user, EmailVerificationCode::class)->first();
+
+        $this->actingAs($user)
+            ->post(route('verification.verify'), ['code' => $notification->code])
+            ->assertRedirect(route('parent.dashboard'))
+            ->assertSessionHas('success');
+
+        $this->assertNotNull($user->fresh()->email_verified_at);
+        $this->assertNull($user->fresh()->email_verification_code);
+
+        $this->post(route('verification.verify'), ['code' => $notification->code])
+            ->assertSessionHasErrors('code');
+    }
+
+    public function test_email_verification_code_cannot_be_used_after_expiration(): void
+    {
+        Notification::fake();
+        $this->createBatch();
+
+        $this->post(route('register.store'), [
+            'name' => 'Orang Tua Baru',
+            'email' => 'expired-parent@example.test',
+            'phone' => '081234567894',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $user = User::where('email', 'expired-parent@example.test')->firstOrFail();
+        $notification = Notification::sent($user, EmailVerificationCode::class)->first();
+        $user->forceFill(['email_verification_code_expires_at' => now()->subSecond()])->save();
+
+        $this->actingAs($user)
+            ->post(route('verification.verify'), ['code' => $notification->code])
+            ->assertSessionHasErrors('code');
+
+        $this->assertNull($user->fresh()->email_verified_at);
     }
 
     public function test_verified_parent_can_open_paid_registration_wizard(): void
