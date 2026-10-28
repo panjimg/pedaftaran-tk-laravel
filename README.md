@@ -39,26 +39,14 @@ Halaman publik tersedia di `/`, `/program`, `/biaya-ppdb`, `/fasilitas`, dan `/k
 
 Seeder membuat tahun ajaran aktif dan satu gelombang contoh dengan biaya serta kuota awal. Ganti data contoh melalui menu **Kelola gelombang**.
 
-### Membuat akun admin pertama
+### Akun admin awal
 
-Jangan menyediakan pendaftaran admin publik. Buat admin melalui Tinker setelah migrasi:
+Perintah `php artisan migrate --seed` membuat akun admin awal:
 
-```sh
-php artisan tinker
-```
+- Email: `admin@admin.com`
+- Kata sandi: `admin123`
 
-```php
-\App\Models\User::create([
-    'name' => 'Admin PPDB',
-    'email' => 'admin@example.test',
-    'phone' => '081234567890',
-    'password' => \Illuminate\Support\Facades\Hash::make('GantiPassword-Kuat!'),
-    'role' => 'admin',
-    'email_verified_at' => now(),
-]);
-```
-
-Ganti email, nomor telepon, dan kata sandi contoh sebelum penggunaan; gunakan kata sandi unik dan rahasia.
+Segera ganti kata sandi setelah masuk dan sebelum aplikasi digunakan di lingkungan publik. Menjalankan seeder kembali akan mengatur ulang kata sandi akun admin tersebut.
 
 ## Konfigurasi layanan
 

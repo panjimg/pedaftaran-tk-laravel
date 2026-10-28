@@ -7,6 +7,7 @@ use App\Models\Document;
 use App\Models\Registration;
 use App\Models\RegistrationBatch;
 use App\Notifications\RegistrationNotice;
+use App\Services\StudentAgeEligibility;
 use App\Services\WhatsappNotifService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -111,21 +112,19 @@ class VerificationController extends Controller
 
     private function ageOnAcademicYearStart(Registration $registration): ?int
     {
-        $year = (int) substr($registration->batch->academicYear->year_name, 0, 4);
-        if ($year < 1900) {
-            return null;
-        }
+        $birthDate = $registration->studentProfile?->birth_date;
 
-        return $registration->studentProfile?->birth_date?->diffInYears(now()->setDate($year, 7, 1));
+        return $birthDate
+            ? StudentAgeEligibility::ageOnAcademicYearStart($birthDate, $registration->batch->academicYear->year_name)
+            : null;
     }
 
     private function ageIsEligible(Registration $registration): bool
     {
-        $age = $this->ageOnAcademicYearStart($registration);
-
-        return $age !== null && ($registration->target_class === 'TK-A'
-            ? in_array($age, [4, 5], true)
-            : in_array($age, [5, 6], true));
+        return StudentAgeEligibility::isEligible(
+            $this->ageOnAcademicYearStart($registration),
+            $registration->target_class,
+        );
     }
 
     private function notifyParent(Registration $registration, string $message, WhatsappNotifService $whatsapp): void

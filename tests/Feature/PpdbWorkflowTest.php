@@ -198,6 +198,61 @@ class PpdbWorkflowTest extends TestCase
             ->assertSee('Tentang anak');
     }
 
+    public function test_parent_cannot_save_birth_date_outside_selected_class_age_range(): void
+    {
+        $parent = $this->createUser();
+        $batch = $this->createBatch();
+        Registration::create([
+            'registration_number' => 'TK-2026-AGEFAIL1',
+            'user_id' => $parent->id,
+            'batch_id' => $batch->id,
+            'target_class' => 'TK-A',
+            'status' => 'PAID_FORM',
+        ]);
+
+        $this->actingAs($parent)
+            ->post(route('parent.registration.save', ['step' => 1]), [
+                'full_name' => 'Anak Ceria',
+                'gender' => 'Laki-laki',
+                'birth_date' => '2020-07-01',
+                'target_class' => 'TK-A',
+            ])
+            ->assertSessionHasErrors('birth_date');
+
+        $this->assertDatabaseCount('student_profiles', 0);
+    }
+
+    public function test_parent_can_save_birth_date_within_selected_class_age_range(): void
+    {
+        $parent = $this->createUser();
+        $batch = $this->createBatch();
+        $registration = Registration::create([
+            'registration_number' => 'TK-2026-AGEPASS1',
+            'user_id' => $parent->id,
+            'batch_id' => $batch->id,
+            'target_class' => 'TK-A',
+            'status' => 'PAID_FORM',
+        ]);
+
+        $this->actingAs($parent)
+            ->post(route('parent.registration.save', ['step' => 1]), [
+                'full_name' => 'Anak Ceria',
+                'gender' => 'Laki-laki',
+                'birth_date' => '2020-07-01',
+                'target_class' => 'TK-B',
+            ])
+            ->assertRedirect(route('parent.registration.wizard', ['step' => 2]));
+
+        $this->assertDatabaseHas('student_profiles', [
+            'registration_id' => $registration->id,
+        ]);
+        $this->assertSame('2020-07-01', StudentProfile::where('registration_id', $registration->id)->firstOrFail()->birth_date->toDateString());
+        $this->assertDatabaseHas('registrations', [
+            'id' => $registration->id,
+            'target_class' => 'TK-B',
+        ]);
+    }
+
     public function test_confirmed_form_payment_return_redirects_to_first_wizard_step(): void
     {
         $parent = $this->createUser();

@@ -3,7 +3,9 @@
 namespace Database\Seeders;
 
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -12,6 +14,17 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        User::updateOrCreate(
+            ['email' => 'admin@admin.com'],
+            [
+                'name' => 'Admin PPDB',
+                'phone' => null,
+                'role' => 'admin',
+                'password' => Hash::make('admin123'),
+                'email_verified_at' => now(),
+            ],
+        );
+
         $year = \App\Models\AcademicYear::firstOrCreate(
             ['year_name' => now()->year.'/'.(now()->year + 1)],
             ['is_active' => true],

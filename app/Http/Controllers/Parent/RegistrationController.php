@@ -7,6 +7,8 @@ use App\Models\Document;
 use App\Models\ParentProfile;
 use App\Models\Registration;
 use App\Models\StudentProfile;
+use App\Services\StudentAgeEligibility;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -57,6 +59,18 @@ class RegistrationController extends Controller
                 'religion' => ['nullable', Rule::in(['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu', 'Lainnya'])],
                 'target_class' => ['required', Rule::in(['TK-A', 'TK-B'])],
             ]);
+
+            $age = StudentAgeEligibility::ageOnAcademicYearStart(
+                Carbon::parse($data['birth_date']),
+                $registration->batch->academicYear->year_name,
+            );
+            if (! StudentAgeEligibility::isEligible($age, $data['target_class'])) {
+                $eligibleAges = $data['target_class'] === 'TK-A' ? '4–5 tahun' : '5–6 tahun';
+
+                return back()->withInput()->withErrors([
+                    'birth_date' => "Tanggal lahir tidak sesuai untuk kelompok {$data['target_class']}. Usia anak harus {$eligibleAges} pada 1 Juli tahun ajaran.",
+                ]);
+            }
 
             StudentProfile::updateOrCreate(
                 ['registration_id' => $registration->id],
