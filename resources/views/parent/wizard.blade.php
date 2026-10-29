@@ -7,7 +7,7 @@
     $parent = $registration->parentProfile;
 @endphp
 <div class="mx-auto max-w-4xl">
-    <a href="{{ route('parent.dashboard') }}" class="text-sm font-extrabold text-sky-600 hover:underline">← Kembali ke dashboard</a>
+    <x-ui.button href="{{ route('parent.dashboard') }}" class="text-sm font-extrabold text-sky-600 ">← Kembali ke dashboard</x-ui.button>
     <div class="mt-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div><span class="text-sm font-extrabold uppercase tracking-widest text-sky-600">Formulir PPDB</span><h1 class="mt-2 text-3xl font-black">Kenali si kecil lebih dekat 🌱</h1><p class="mt-2 text-slate-500">Simpan tiap langkah; Anda bisa kembali dan melanjutkan nanti.</p></div>
         <span class="rounded-2xl bg-white px-4 py-2 text-sm font-extrabold text-slate-600">{{ $registration->registration_number }}</span>
@@ -71,7 +71,7 @@
             @endif
             <div class="mt-8 flex flex-wrap justify-between gap-3 border-t border-slate-100 pt-6">
                 @if($step > 1)<a href="{{ route('parent.registration.wizard', ['step' => $step - 1]) }}" class="rounded-full border border-slate-200 px-6 py-3 text-sm font-extrabold text-slate-600 hover:bg-slate-50">← Sebelumnya</a>@else<span></span>@endif
-                <x-ui.button>{{ $step === 4 ? 'Kirim formulir ke panitia 🎉' : 'Simpan & lanjut →' }}</x-ui.button>
+                <x-ui.button>{{ $step === 4 ? 'Kirim formulir ke panitia ' : 'Simpan & lanjut →' }}</x-ui.button>
             </div>
         </form>
     </div>

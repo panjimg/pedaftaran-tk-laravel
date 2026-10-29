@@ -36,7 +36,7 @@
                 <h2 class="text-lg font-black">Terima kasih, formulir sudah kami terima! 🌼</h2>
                 <p class="mt-1 text-sm leading-6 text-slate-600">Panitia sedang memeriksa data dan dokumen. Informasi berikutnya juga dikirim ke email dan WhatsApp Anda.</p>
             @elseif($registration->status === 'ACCEPTED')
-                <h2 class="text-lg font-black">Selamat, si kecil diterima! 🎉</h2>
+                <h2 class="text-lg font-black">Selamat, si kecil diterima! </h2>
                 <p class="mt-1 text-sm leading-6 text-slate-600">Pilih ukuran seragam, lalu selesaikan daftar ulang untuk mengamankan kursi.</p>
                 <form method="POST" action="{{ route('parent.uniform.update') }}" class="mt-4 flex flex-wrap items-end gap-3">@csrf
                     <div><label class="form-label" for="uniform_size">Ukuran seragam</label><select class="form-field min-w-36" id="uniform_size" name="uniform_size" required><option value="">Pilih ukuran</option>@foreach(['S','M','L','XL','XXL'] as $size)<option value="{{ $size }}" @selected($registration->uniform_size === $size)>{{ $size }}</option>@endforeach</select></div>
