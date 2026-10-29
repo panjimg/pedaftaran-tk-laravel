@@ -14,7 +14,7 @@
     <header class="border-b border-sky-100 bg-white/90">
         <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
             <a href="{{ auth()->check() && auth()->user()->role === 'admin' ? route('admin.dashboard') : (auth()->check() ? route('parent.dashboard') : route('home')) }}" class="flex items-center gap-3">
-                <span class="grid h-11 w-11 place-items-center rounded-2xl bg-sky-100 text-xl">🌈</span>
+                <img src="{{ asset('img/logo.png') }}" alt="" class="h-11 w-11 rounded-2xl object-contain">
                 <span>
                     <span class="block text-lg font-black leading-tight text-slate-900">Taman Ceria</span>
                     <span class="text-xs font-bold tracking-wide text-slate-500">PENERIMAAN SISWA BARU</span>

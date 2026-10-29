@@ -14,12 +14,12 @@
 </head>
 <body class="min-h-screen bg-cream text-slate-800 antialiased">
     <div class="bg-sky-500 px-4 py-2 text-center text-xs font-extrabold text-white sm:text-sm">
-        <span class="mr-1" aria-hidden="true">☀️</span> Penerimaan siswa baru — tumbuh, bermain, dan belajar bersama!
+        <span class="mr-1" aria-hidden="true"></span> Penerimaan siswa baru — tumbuh, bermain, dan belajar bersama!
     </div>
     <header class="sticky top-0 z-40 border-b border-slate-100 bg-white/95 shadow-sm backdrop-blur">
         <nav class="mx-auto flex max-w-7xl items-center justify-between px-5 py-3" aria-label="Navigasi utama" x-data="{ menuOpen: false }">
             <a href="{{ route('home') }}" class="flex items-center gap-3" aria-label="{{ config('school.name') }} — Beranda">
-                <span class="grid h-11 w-11 place-items-center rounded-2xl bg-sky-100 text-2xl" aria-hidden="true">🌈</span>
+                <img src="{{ asset('img/logo.png') }}" alt="" class="h-11 w-11 rounded-2xl object-contain">
                 <span><span class="block text-lg font-black leading-tight text-slate-900">{{ config('school.name') }}</span><span class="text-[10px] font-extrabold tracking-[.18em] text-slate-400">BELAJAR PENUH CERIA</span></span>
             </a>
             <button type="button" class="rounded-xl border border-slate-200 px-3 py-2 text-xl md:hidden" aria-label="Buka menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">☰</button>
@@ -60,7 +60,7 @@
     <footer class="mt-20 bg-slate-900 text-white">
         <div class="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4">
             <div class="sm:col-span-2">
-                <a href="{{ route('home') }}" class="inline-flex items-center gap-3"><span class="grid h-12 w-12 place-items-center rounded-2xl bg-white/10 text-2xl">🌈</span><span class="text-xl font-black">{{ config('school.name') }}</span></a>
+                <a href="{{ route('home') }}" class="inline-flex items-center gap-3"><img src="{{ asset('img/logo.png') }}" alt="" class="h-12 w-12 rounded-2xl object-contain"><span class="text-xl font-black">{{ config('school.name') }}</span></a>
                 <p class="mt-4 max-w-md text-sm leading-7 text-slate-300">{{ config('school.tagline') }} Kami percaya setiap anak punya cara istimewa untuk tumbuh.</p>
             </div>
             <div>

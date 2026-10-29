@@ -4,7 +4,7 @@
 <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
     <div>
         <span class="text-sm font-extrabold uppercase tracking-widest text-sky-600">Portal Orang Tua</span>
-        <h1 class="mt-2 text-3xl font-black text-slate-900 sm:text-4xl">Halo, {{ auth()->user()->name }}! 👋</h1>
+        <h1 class="mt-2 text-3xl font-black text-slate-900 sm:text-4xl">Halo, {{ auth()->user()->name }}! </h1>
         <p class="mt-2 text-slate-500">Yuk, pantau perjalanan pendaftaran si kecil di sini.</p>
     </div>
     <div class="rounded-2xl bg-white px-5 py-3 shadow-sm">
@@ -52,7 +52,7 @@
                     <form method="POST" action="{{ route('parent.payment.reregistration') }}" class="mt-3">@csrf<x-ui.button variant="yellow">Bayar daftar ulang <span>→</span></x-ui.button></form>
                 </div>
             @elseif($registration->status === 'OFFICIAL_STUDENT')
-                <h2 class="text-lg font-black">Selamat bergabung, siswa Taman Ceria! 🌈</h2>
+                <h2 class="text-lg font-black">Selamat bergabung, siswa Taman Ceria! </h2>
                 <p class="mt-1 text-sm text-slate-600">Nomor Induk Siswa (NIS): <strong>{{ $registration->nis }}</strong></p>
             @else
                 <h2 class="text-lg font-black">Terima kasih sudah mendaftar.</h2>

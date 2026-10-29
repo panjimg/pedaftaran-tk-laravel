@@ -2,7 +2,7 @@
 @section('title', 'Dashboard panitia — Taman Ceria')
 @section('content')
 <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-    <div><span class="text-sm font-extrabold uppercase tracking-widest text-sky-600">Area Panitia</span><h1 class="mt-2 text-3xl font-black sm:text-4xl">Dashboard PPDB 📊</h1><p class="mt-2 text-slate-500">Ringkasan pendaftaran dan kegiatan panitia.</p></div>
+    <div><span class="text-sm font-extrabold uppercase tracking-widest text-sky-600">Area Panitia</span><h1 class="mt-2 text-3xl font-black sm:text-4xl">Dashboard PPDB </h1><p class="mt-2 text-slate-500">Ringkasan pendaftaran dan kegiatan panitia.</p></div>
     <div class="flex flex-wrap gap-2"><a href="{{ route('admin.verifications.index') }}" class="rounded-full bg-sky-500 px-5 py-3 text-sm font-extrabold text-white">Verifikasi pendaftar</a><a href="{{ route('admin.batches.index') }}" class="rounded-full bg-white px-5 py-3 text-sm font-extrabold text-slate-700 shadow-sm">Kelola gelombang</a></div>
 </div>
 <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

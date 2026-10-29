@@ -2,7 +2,7 @@
 @section('title', 'Masuk — Taman Ceria')
 @section('content')
 <section class="soft-card mx-auto max-w-lg p-8 sm:p-10">
-    <div class="text-center"><span class="text-4xl">👋</span><h1 class="mt-3 text-3xl font-black">Selamat datang kembali!</h1><p class="mt-2 text-slate-500">Masuk untuk melanjutkan perjalanan PPDB.</p></div>
+    <div class="text-center"><span class="text-4xl"></span><h1 class="mt-3 text-3xl font-black">Selamat datang kembali!</h1><p class="mt-2 text-slate-500">Masuk untuk melanjutkan perjalanan PPDB.</p></div>
     <form method="POST" action="{{ route('login.store') }}" class="mt-8 space-y-5">
         @csrf
         <div><label class="form-label" for="email">Email</label><input class="form-field" id="email" name="email" type="email" value="{{ old('email') }}" required autofocus></div>
