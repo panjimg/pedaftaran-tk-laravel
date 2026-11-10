@@ -59,5 +59,6 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('/verifikasi', [VerificationController::class, 'index'])->name('verifications.index');
     Route::get('/verifikasi/{registration}', [VerificationController::class, 'show'])->name('verifications.show');
     Route::put('/verifikasi/{registration}', [VerificationController::class, 'update'])->name('verifications.update');
+    Route::put('/verifikasi/{registration}/pengumuman-masuk', [VerificationController::class, 'announceEntryDate'])->name('verifications.announce-entry-date');
     Route::get('/verifikasi/{registration}/dokumen/{document}', [VerificationController::class, 'document'])->name('verifications.document');
 });

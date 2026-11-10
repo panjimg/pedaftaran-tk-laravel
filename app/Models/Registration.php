@@ -16,7 +16,11 @@ class Registration extends Model
 
     protected $fillable = [
         'registration_number', 'user_id', 'batch_id', 'target_class', 'status',
-        'uniform_size', 'nis', 'admin_notes',
+        'uniform_size', 'nis', 'admin_notes', 'entry_date', 'entry_announcement',
+    ];
+
+    protected $casts = [
+        'entry_date' => 'date',
     ];
 
     public function user(): BelongsTo

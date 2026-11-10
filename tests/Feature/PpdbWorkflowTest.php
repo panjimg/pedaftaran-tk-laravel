@@ -488,6 +488,86 @@ class PpdbWorkflowTest extends TestCase
             ->assertSee('Laporan Keuangan PPDB TK');
     }
 
+    public function test_admin_can_announce_entry_date_to_official_student_and_parent_can_view_it(): void
+    {
+        Notification::fake();
+        $admin = $this->createUser([
+            'name' => 'Panitia',
+            'email' => 'admin@example.test',
+            'phone' => '081234567891',
+            'role' => 'admin',
+        ]);
+        $parent = $this->createUser();
+        $batch = $this->createBatch();
+        $registration = Registration::create([
+            'registration_number' => 'TK-2026-OFFICIAL1',
+            'user_id' => $parent->id,
+            'batch_id' => $batch->id,
+            'target_class' => 'TK-A',
+            'status' => 'OFFICIAL_STUDENT',
+            'nis' => '2026001',
+        ]);
+        $entryDate = today()->addDays(10)->toDateString();
+
+        $this->actingAs($admin)
+            ->put(route('admin.verifications.announce-entry-date', $registration), [
+                'entry_date' => $entryDate,
+                'entry_announcement' => 'Siswa hadir pukul 07.30.',
+            ])
+            ->assertRedirect(route('admin.verifications.show', $registration))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('registrations', [
+            'id' => $registration->id,
+            'entry_date' => $entryDate.' 00:00:00',
+            'entry_announcement' => 'Siswa hadir pukul 07.30.',
+        ]);
+        Notification::assertSentTo($parent, \App\Notifications\RegistrationNotice::class);
+
+        $this->actingAs($admin)
+            ->get(route('admin.verifications.show', $registration))
+            ->assertOk()
+            ->assertSee('Pengumuman tanggal masuk')
+            ->assertSee('Tanggal mulai masuk');
+
+        $this->actingAs($parent)
+            ->get(route('parent.dashboard'))
+            ->assertOk()
+            ->assertSee('Pengumuman tanggal masuk')
+            ->assertSee(today()->addDays(10)->format('d/m/Y'))
+            ->assertSee('Siswa hadir pukul 07.30.');
+    }
+
+    public function test_admin_cannot_announce_entry_date_before_registration_is_official(): void
+    {
+        $admin = $this->createUser([
+            'name' => 'Panitia',
+            'email' => 'admin@example.test',
+            'phone' => '081234567891',
+            'role' => 'admin',
+        ]);
+        $parent = $this->createUser();
+        $batch = $this->createBatch();
+        $registration = Registration::create([
+            'registration_number' => 'TK-2026-NOTOFFICIAL',
+            'user_id' => $parent->id,
+            'batch_id' => $batch->id,
+            'target_class' => 'TK-A',
+            'status' => 'ACCEPTED',
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.verifications.announce-entry-date', $registration), [
+                'entry_date' => today()->addDays(10)->toDateString(),
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('registrations', [
+            'id' => $registration->id,
+            'entry_date' => null,
+        ]);
+    }
+
     private function createUser(array $attributes = []): User
     {
         return User::create(array_merge([

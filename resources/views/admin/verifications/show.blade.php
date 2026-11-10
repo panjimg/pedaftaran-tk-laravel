@@ -32,15 +32,28 @@
             </div>
             <div class="mt-4 flex flex-wrap gap-2">@foreach($registration->documents as $document)<span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">{{ str_replace('_',' ',$document->file_type) }}: {{ $document->status }}</span>@endforeach</div>
         </section>
-        <section class="soft-card p-6 lg:col-span-2">
-            <h2 class="text-lg font-black">Keputusan panitia</h2>
-            <p class="mt-1 text-sm text-slate-500">Penerimaan hanya tersedia setelah verifikasi dan pengecekan kriteria umur serta kuota kelas.</p>
-            <form method="POST" action="{{ route('admin.verifications.update', $registration) }}" class="mt-5 grid gap-4 sm:grid-cols-[1fr_1.5fr_auto]">@csrf @method('PUT')
-                <div><label class="form-label" for="status">Tindakan</label><select class="form-field" id="status" name="status" required>@foreach(['VERIFIED' => 'Terverifikasi', 'REVISION_REQUIRED' => 'Perlu perbaikan', 'ACCEPTED' => 'Diterima', 'REJECTED' => 'Belum diterima'] as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></div>
-                <div><label class="form-label" for="admin_notes">Catatan untuk orang tua</label><textarea class="form-field" id="admin_notes" name="admin_notes" rows="1" placeholder="Wajib diisi jika meminta perbaikan">{{ old('admin_notes', $registration->admin_notes) }}</textarea></div>
-                <div class="self-end"><x-ui.button>Simpan keputusan</x-ui.button></div>
-            </form>
-        </section>
+        @if($registration->status !== 'OFFICIAL_STUDENT')
+            <section class="soft-card p-6 lg:col-span-2">
+                <h2 class="text-lg font-black">Keputusan panitia</h2>
+                <p class="mt-1 text-sm text-slate-500">Penerimaan hanya tersedia setelah verifikasi dan pengecekan kriteria umur serta kuota kelas.</p>
+                <form method="POST" action="{{ route('admin.verifications.update', $registration) }}" class="mt-5 grid gap-4 sm:grid-cols-[1fr_1.5fr_auto]">@csrf @method('PUT')
+                    <div><label class="form-label" for="status">Tindakan</label><select class="form-field" id="status" name="status" required>@foreach(['VERIFIED' => 'Terverifikasi', 'REVISION_REQUIRED' => 'Perlu perbaikan', 'ACCEPTED' => 'Diterima', 'REJECTED' => 'Belum diterima'] as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></div>
+                    <div><label class="form-label" for="admin_notes">Catatan untuk orang tua</label><textarea class="form-field" id="admin_notes" name="admin_notes" rows="1" placeholder="Wajib diisi jika meminta perbaikan">{{ old('admin_notes', $registration->admin_notes) }}</textarea></div>
+                    <div class="self-end"><x-ui.button>Simpan keputusan</x-ui.button></div>
+                </form>
+            </section>
+        @endif
+        @if($registration->status === 'OFFICIAL_STUDENT')
+            <section class="soft-card p-6 lg:col-span-2">
+                <h2 class="text-lg font-black">Pengumuman tanggal masuk</h2>
+                <p class="mt-1 text-sm text-slate-500">Informasi ini akan tampil di dashboard wali dan dikirim melalui email serta WhatsApp.</p>
+                <form method="POST" action="{{ route('admin.verifications.announce-entry-date', $registration) }}" class="mt-5 grid gap-4 sm:grid-cols-[1fr_2fr_auto]">@csrf @method('PUT')
+                    <div><label class="form-label" for="entry_date">Tanggal mulai masuk</label><input class="form-field" id="entry_date" name="entry_date" type="date" min="{{ today()->toDateString() }}" value="{{ old('entry_date', $registration->entry_date?->format('Y-m-d')) }}" required></div>
+                    <div><label class="form-label" for="entry_announcement">Keterangan tambahan</label><textarea class="form-field" id="entry_announcement" name="entry_announcement" rows="2" maxlength="2000" placeholder="Contoh: siswa hadir pukul 07.30 dengan seragam">{{ old('entry_announcement', $registration->entry_announcement) }}</textarea></div>
+                    <div class="self-end"><x-ui.button variant="yellow">Kirim pengumuman</x-ui.button></div>
+                </form>
+            </section>
+        @endif
     </div>
 </div>
 @endsection

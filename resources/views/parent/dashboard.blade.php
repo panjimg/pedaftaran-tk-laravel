@@ -54,6 +54,17 @@
             @elseif($registration->status === 'OFFICIAL_STUDENT')
                 <h2 class="text-lg font-black">Selamat bergabung, siswa Taman Ceria! </h2>
                 <p class="mt-1 text-sm text-slate-600">Nomor Induk Siswa (NIS): <strong>{{ $registration->nis }}</strong></p>
+                @if($registration->entry_date)
+                    <div class="mt-5 rounded-2xl border border-sky-100 bg-white/80 p-4">
+                        <h3 class="font-black text-sky-900">Pengumuman tanggal masuk</h3>
+                        <p class="mt-2 text-sm text-slate-600">Tanggal mulai masuk: <strong class="text-slate-900">{{ $registration->entry_date->format('d/m/Y') }}</strong></p>
+                        @if($registration->entry_announcement)
+                            <p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">{{ $registration->entry_announcement }}</p>
+                        @endif
+                    </div>
+                @else
+                    <p class="mt-3 text-sm text-slate-600">Informasi tanggal masuk akan diumumkan oleh panitia.</p>
+                @endif
             @else
                 <h2 class="text-lg font-black">Terima kasih sudah mendaftar.</h2>
                 <p class="mt-1 text-sm text-slate-600">Silakan hubungi panitia apabila Anda membutuhkan bantuan.</p>

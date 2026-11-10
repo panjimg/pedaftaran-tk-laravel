@@ -2,7 +2,7 @@
 @section('title', 'Verifikasi pendaftar — Taman Ceria')
 @section('content')
 <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><a href="{{ route('admin.dashboard') }}" class="text-sm font-extrabold text-sky-600 hover:underline">← Dashboard panitia</a><h1 class="mt-3 text-3xl font-black">Verifikasi pendaftar</h1><p class="mt-2 text-slate-500">Tinjau data anak dan berkas dengan teliti.</p></div>
-    <form method="GET" class="flex gap-2"><select class="form-field mt-0" name="status"><option value="">Semua status</option>@foreach(['SUBMITTED','VERIFIED','REVISION_REQUIRED','ACCEPTED','REJECTED'] as $status)<option value="{{ $status }}" @selected(request('status') === $status)>{{ str_replace('_',' ',$status) }}</option>@endforeach</select><x-ui.button>Filter</x-ui.button></form>
+    <form method="GET" class="flex gap-2"><select class="form-field mt-0" name="status"><option value="">Semua status</option>@foreach(['SUBMITTED','VERIFIED','REVISION_REQUIRED','ACCEPTED','REJECTED','OFFICIAL_STUDENT'] as $status)<option value="{{ $status }}" @selected(request('status') === $status)>{{ str_replace('_',' ',$status) }}</option>@endforeach</select><x-ui.button>Filter</x-ui.button></form>
 </div>
 <section class="soft-card mt-7 overflow-hidden">
     <div class="overflow-x-auto"><table class="w-full min-w-[700px] text-left text-sm">

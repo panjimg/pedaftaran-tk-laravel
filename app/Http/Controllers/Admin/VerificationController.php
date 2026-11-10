@@ -24,7 +24,7 @@ class VerificationController extends Controller
     public function index(Request $request): View
     {
         $query = Registration::with(['user', 'studentProfile', 'batch'])
-            ->whereIn('status', ['SUBMITTED', 'VERIFIED', 'REVISION_REQUIRED', 'ACCEPTED', 'REJECTED']);
+            ->whereIn('status', ['SUBMITTED', 'VERIFIED', 'REVISION_REQUIRED', 'ACCEPTED', 'REJECTED', 'OFFICIAL_STUDENT']);
 
         if ($request->filled('status')) {
             $query->where('status', (string) $request->string('status'));
@@ -108,6 +108,31 @@ class VerificationController extends Controller
         abort_unless($document->registration_id === $registration->id, 404);
 
         return Storage::disk('local')->download($document->file_path);
+    }
+
+    public function announceEntryDate(
+        Request $request,
+        Registration $registration,
+        WhatsappNotifService $whatsapp,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'entry_date' => ['required', 'date', 'after_or_equal:today'],
+            'entry_announcement' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        abort_unless($registration->status === 'OFFICIAL_STUDENT', 403, 'Pengumuman hanya dapat diberikan kepada siswa resmi.');
+
+        $registration->update($data);
+        $registration->loadMissing(['studentProfile', 'user']);
+        $message = 'Pengumuman tanggal masuk untuk '.($registration->studentProfile?->full_name ?? 'siswa')
+            .': siswa dijadwalkan mulai masuk pada '.$registration->entry_date->format('d/m/Y').'.';
+        if ($registration->entry_announcement) {
+            $message .= ' '.$registration->entry_announcement;
+        }
+        $this->notifyParent($registration, $message, $whatsapp);
+
+        return redirect()->route('admin.verifications.show', $registration)
+            ->with('success', 'Pengumuman tanggal masuk berhasil dikirim kepada wali siswa.');
     }
 
     private function ageOnAcademicYearStart(Registration $registration): ?int
