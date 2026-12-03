@@ -62,3 +62,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::put('/verifikasi/{registration}/pengumuman-masuk', [VerificationController::class, 'announceEntryDate'])->name('verifications.announce-entry-date');
     Route::get('/verifikasi/{registration}/dokumen/{document}', [VerificationController::class, 'document'])->name('verifications.document');
 });
+
+Route::get('/cek-vercel', function () {
+    return 'Laravel Jalan di Vercel! PHP Version: ' . phpversion();
+});
