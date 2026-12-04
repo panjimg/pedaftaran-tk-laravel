@@ -17,3 +17,4 @@ yarn-error.log
 /.idea
 /.vscode
 /desktop.ini
+/certs/ca.pem
