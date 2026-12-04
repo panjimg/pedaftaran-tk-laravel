@@ -1,0 +1,90 @@
+
+# ==========================================
+# STAGE 1: BUILD FRONTEND
+# ==========================================
+FROM node:20-bookworm-slim AS frontend
+
+WORKDIR /app
+
+COPY package*.json ./
+
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+COPY . .
+
+RUN npm run build
+
+
+# ==========================================
+# STAGE 2: LARAVEL + PHP 8.2 + APACHE
+# ==========================================
+FROM php:8.2-apache
+
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
+
+RUN apt-get update && apt-get install -y \
+    git \
+    unzip \
+    libzip-dev \
+    libpng-dev \
+    libjpeg62-turbo-dev \
+    libfreetype6-dev \
+    libicu-dev \
+    libonig-dev \
+    && docker-php-ext-configure gd \
+       --with-freetype --with-jpeg \
+    && docker-php-ext-install \
+       pdo_mysql \
+       mbstring \
+       exif \
+       pcntl \
+       bcmath \
+       gd \
+       zip \
+       intl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/html
+
+# Copy Laravel source
+COPY . .
+
+# Copy Vite build
+COPY --from=frontend /app/public/build ./public/build
+
+# Apache configuration
+RUN a2enmod rewrite headers \
+    && sed -ri \
+       "s!/var/www/html!${APACHE_DOCUMENT_ROOT}!g" \
+       /etc/apache2/sites-available/000-default.conf \
+    && printf '<Directory /var/www/html/public>\nAllowOverride All\nRequire all granted\n</Directory>\n' \
+       > /etc/apache2/conf-available/laravel.conf \
+    && a2enconf laravel
+
+# Install Laravel dependencies
+RUN composer install \
+    --no-dev \
+    --no-interaction \
+    --prefer-dist \
+    --optimize-autoloader
+
+# Prepare Laravel writable directories
+RUN mkdir -p \
+    storage/framework/cache \
+    storage/framework/sessions \
+    storage/framework/views \
+    storage/logs \
+    bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && chmod -R 775 storage bootstrap/cache
+
+ENV APP_ENV=production
+ENV APP_DEBUG=false
+ENV LOG_CHANNEL=stderr
+
+EXPOSE 80
+
+CMD ["apache2-foreground"]
